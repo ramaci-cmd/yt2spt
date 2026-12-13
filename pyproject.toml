@@ -17,6 +17,11 @@ dependencies = [
     "requests>=2.31",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
 [project.scripts]
 yt2sp = "yt2sp.cli:app"
 

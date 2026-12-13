@@ -1,0 +1,472 @@
+    /* Transactify Design System: Digital Music Migration Platform */
+    :root, [data-theme="transactify"] {
+      --font-family-serif: 'Instrument Serif', Georgia, serif;
+      --font-family-sans: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      
+      /* Canonical Design Tokens */
+      --color-canvas: #F7F6F2;
+      --color-surface: #FFFFFF;
+      --color-soft-surface: #F1F1EB;
+      --color-forest: #183327;
+      --color-forest-hover: #234939;
+      --color-sage: #E8F2EC;
+      --color-main-text: #20251F;
+      --color-muted-text: #737B73;
+      --color-border: #E7E7DF;
+
+      --color-overlay-dark: rgba(18, 22, 20, 0.65);
+      --color-white-translucent-22: rgba(255, 255, 255, 0.22);
+      --color-white-translucent-08: rgba(255, 255, 255, 0.08);
+      --color-white-translucent-05: rgba(255, 255, 255, 0.05);
+      --color-white-translucent-07: rgba(255, 255, 255, 0.07);
+      --color-dropzone-highlight: rgba(24, 51, 39, 0.06);
+      --shadow-card-depth: 0 12px 32px -4px rgba(18, 35, 25, 0.05), 0 2px 8px -2px rgba(18, 35, 25, 0.03);
+      --shadow-elevated-depth: 0 20px 48px -6px rgba(18, 35, 25, 0.08), 0 4px 16px -2px rgba(18, 35, 25, 0.04);
+      
+      --bg-main: var(--color-canvas);
+      --bg-sidebar: var(--color-surface);
+      --bg-card: var(--color-surface);
+      --bg-elevated: var(--color-soft-surface);
+      --border-color: var(--color-border);
+      --border-highlight: rgba(255, 255, 255, 0.95);
+      --text-primary: var(--color-main-text);
+      --text-secondary: #526058;
+      --text-muted: var(--color-muted-text);
+      --accent: var(--color-forest);
+      --accent-hover: var(--color-forest-hover);
+      --accent-light: var(--color-sage);
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    html, body {
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-family-sans);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* Safari WebKit Hardware Compositing & Safe Area Insets */
+    #main-header {
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+      padding-left: max(1rem, env(safe-area-inset-left, 0px));
+      padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    }
+
+    /* Accessibility: Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: #D5DDD7; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A8B8AC; }
+
+    /* Shimmer Skeleton */
+    @keyframes skeletonShimmer {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.8; }
+    }
+    .skeleton-shimmer { animation: skeletonShimmer 1.4s ease-in-out infinite; }
+
+    /* Transitions */
+    .nav-transition { transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1), transform 180ms cubic-bezier(0.4, 0, 0.2, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+
+    /* Editorial Frame & Fluted Divider (Dribbble Transactify Reference) */
+    .editorial-frame {
+      max-width: 1200px;
+      margin: 0 auto;
+      border-left: 1px solid rgba(18, 22, 20, 0.08);
+      border-right: 1px solid rgba(18, 22, 20, 0.08);
+      background-color: #F7F6F2;
+    }
+
+    .fluted-divider {
+      height: 22px;
+      margin-left: -1rem;
+      margin-right: -1rem;
+      width: calc(100% + 2rem);
+      border-top: 1px solid rgba(18, 22, 20, 0.08);
+      border-bottom: 1px solid rgba(18, 22, 20, 0.08);
+      background-image: repeating-linear-gradient(90deg, rgba(18, 22, 20, 0.04) 0px, rgba(18, 22, 20, 0.04) 1px, transparent 1px, transparent 6px);
+      background-color: #F4F3EE;
+    }
+    @media (min-width: 640px) {
+      .fluted-divider {
+        margin-left: -2rem;
+        margin-right: -2rem;
+        width: calc(100% + 4rem);
+      }
+    }
+    @media (min-width: 768px) {
+      .fluted-divider {
+        margin-left: -3rem;
+        margin-right: -3rem;
+        width: calc(100% + 6rem);
+      }
+    }
+    .fade-enter { animation: fadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Centralized Motion Tokens & Curves (Disney 12 Animation Principles) ─ */
+    :root {
+      --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-squash: cubic-bezier(0.2, 0.8, 0.4, 1.15);
+      --dur-micro: 140ms;
+      --dur-snappy: 200ms;
+      --dur-normal: 280ms;
+      --dur-gentle: 400ms;
+    }
+
+    /* 1. Squash & Stretch + 2. Anticipation for Interactive Buttons */
+    .btn-motion {
+      transition: transform var(--dur-micro) var(--ease-spring),
+                  box-shadow var(--dur-snappy) var(--ease-out-expo),
+                  background-color var(--dur-snappy) ease,
+                  border-color var(--dur-snappy) ease,
+                  color var(--dur-snappy) ease;
+      will-change: transform;
+    }
+    .btn-motion:hover {
+      transform: translateY(-1px);
+    }
+    .btn-motion:active {
+      transform: scale(0.97) translateY(0);
+      transition-duration: 75ms;
+    }
+
+    /* Secondary Action: Icon Nudge on Button Hover */
+    .btn-motion:hover .icon-nudge {
+      transform: translateX(2.5px);
+      transition: transform var(--dur-snappy) var(--ease-spring);
+    }
+    .btn-motion .icon-nudge {
+      transition: transform var(--dur-micro) ease;
+    }
+
+    /* Accessible Focus-Visible Rings (WCAG 2.2 / Fitts's Law Target Affordance) */
+    .btn-motion:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: none !important;
+      box-shadow: 0 0 0 2px #FBFBFA, 0 0 0 4px #183327 !important;
+    }
+
+    /* 11. Solid Drawing in 3D: Interactive Cards Depth & Anticipation */
+    .card-interactive {
+      transition: transform var(--dur-normal) var(--ease-out-expo),
+                  box-shadow var(--dur-normal) var(--ease-out-expo),
+                  border-color var(--dur-normal) ease;
+      will-change: transform, box-shadow;
+    }
+    .card-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px -6px rgba(18, 35, 25, 0.08), 0 4px 12px -2px rgba(18, 35, 25, 0.04);
+      border-color: rgba(24, 51, 39, 0.18);
+    }
+
+    /* Segmented Capsule Tabs (Pose-to-Pose & Snappy Timing) */
+    .pill-tab {
+      transition: background-color var(--dur-snappy) var(--ease-out-expo),
+                  color var(--dur-snappy) var(--ease-out-expo),
+                  box-shadow var(--dur-snappy) var(--ease-out-expo),
+                  transform var(--dur-micro) var(--ease-spring);
+    }
+    .pill-tab:active {
+      transform: scale(0.96);
+    }
+
+    /* 3. Staging & 4. Pose-to-Pose: Modals */
+    .modal-card-animated {
+      animation: modalPopIn var(--dur-normal) var(--ease-out-expo) forwards;
+    }
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* 7. Moving in Arcs & 10. Exaggerated Feedback: Toasts */
+    @keyframes toastArcIn {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.92);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-animate-in {
+      animation: toastArcIn var(--dur-gentle) var(--ease-spring) forwards;
+    }
+
+    /* Floating matching widget enter/exit */
+    @keyframes widgetSlideIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes widgetSlideOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to   { opacity: 0; transform: translateY(20px) scale(0.95); }
+    }
+    .widget-enter { animation: widgetSlideIn var(--dur-gentle) var(--ease-spring) forwards; }
+    .widget-exit  { animation: widgetSlideOut 280ms var(--ease-out-expo) forwards; }
+
+    /* 8. Secondary Action: Audio Preview Pulse */
+    .audio-preview-active {
+      box-shadow: 0 0 0 4px rgba(29, 185, 84, 0.25), 0 8px 24px -2px rgba(24, 51, 39, 0.2);
+      animation: audioPulse 2s infinite ease-in-out;
+    }
+    @keyframes audioPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* Expandable Accordion Motion (Pose-to-Pose) */
+    details.group summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] summary .accordion-chevron {
+      transform: rotate(180deg);
+    }
+    .accordion-chevron {
+      transition: transform var(--dur-normal) var(--ease-spring);
+    }
+    details .accordion-body {
+      animation: accordionOpen var(--dur-normal) var(--ease-out-expo) forwards;
+    }
+    @keyframes accordionOpen {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Low-Spec / Potato Mode Optimization ─────────────────── */
+    [data-performance-mode="true"] *,
+    [data-performance-mode="true"] *::before,
+    [data-performance-mode="true"] *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    [data-performance-mode="true"] .skeleton-shimmer,
+    [data-performance-mode="true"] .animate-pulse,
+    [data-performance-mode="true"] .animate-ping,
+    [data-performance-mode="true"] .animate-bounce,
+    [data-performance-mode="true"] .progress-bar-animated,
+    [data-performance-mode="true"] .eq-bar-1,
+    [data-performance-mode="true"] .eq-bar-2,
+    [data-performance-mode="true"] .eq-bar-3,
+    [data-performance-mode="true"] .eq-bar-4,
+    [data-performance-mode="true"] .eq-bar-5 {
+      animation: none !important;
+    }
+    [data-performance-mode="true"] .backdrop-blur-sm,
+    [data-performance-mode="true"] .backdrop-blur-md,
+    [data-performance-mode="true"] .backdrop-blur-lg,
+    [data-performance-mode="true"] .backdrop-blur-xl {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background-color: var(--bg-card) !important;
+    }
+    [data-performance-mode="true"] #theme-interactive-modal {
+      background-color: var(--color-overlay-dark) !important;
+    }
+
+    /* Interactive Progress Bar & Audio Equalizer Animations */
+    @keyframes progressStripes {
+      from { background-position: 32px 0; }
+      to { background-position: 0 0; }
+    }
+    .progress-bar-animated {
+      background-image: linear-gradient(
+        45deg,
+        var(--color-white-translucent-22) 25%,
+        transparent 25%,
+        transparent 50%,
+        var(--color-white-translucent-22) 50%,
+        var(--color-white-translucent-22) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 32px 32px;
+      animation: progressStripes 1.2s linear infinite;
+    }
+
+    @keyframes eqWave1 { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(1); } }
+    @keyframes eqWave2 { 0%, 100% { transform: scaleY(0.8); } 50% { transform: scaleY(0.3); } }
+    @keyframes eqWave3 { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+    @keyframes eqWave4 { 0%, 100% { transform: scaleY(0.9); } 50% { transform: scaleY(0.4); } }
+    @keyframes eqWave5 { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(0.8); } }
+    .eq-bar-1, .eq-bar-2, .eq-bar-3, .eq-bar-4, .eq-bar-5 { transform-origin: bottom; }
+    .eq-bar-1 { animation: eqWave1 0.8s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqWave2 0.65s ease-in-out infinite 0.15s; }
+    .eq-bar-3 { animation: eqWave3 0.9s ease-in-out infinite 0.3s; }
+    .eq-bar-4 { animation: eqWave4 0.7s ease-in-out infinite 0.1s; }
+    .eq-bar-5 { animation: eqWave5 0.85s ease-in-out infinite 0.25s; }
+
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Visual Depth & Music Dimensionality */
+    .card-depth {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card-depth);
+    }
+    .card-elevated-depth {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-elevated-depth);
+    }
+    .playlist-card-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 6px -1px rgba(18, 35, 25, 0.03);
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .playlist-card-item:hover {
+      background-color: #FFFFFF;
+      border-color: rgba(24, 51, 39, 0.3);
+      box-shadow: 0 10px 24px -4px rgba(18, 35, 25, 0.08);
+      transform: translateY(-1px);
+    }
+    .vinyl-sleeve {
+      perspective: 800px;
+    }
+    .vinyl-sleeve:hover .vinyl-disc {
+      transform: translateX(16px) rotate(40deg);
+    }
+    .vinyl-disc {
+      transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .vinyl-grooves {
+      background: radial-gradient(circle at center, transparent 30%, var(--color-white-translucent-08) 32%, transparent 34%, var(--color-white-translucent-05) 46%, transparent 48%, var(--color-white-translucent-07) 62%, transparent 64%);
+    }
+
+    /* Ultra-Smooth Zero-Bug Drag and Drop */
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .draggable-card {
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms ease, opacity 160ms ease;
+    }
+    .draggable-card.is-dragging {
+      opacity: 0.35;
+      transform: scale(0.97);
+      border-style: dashed !important;
+      border-color: var(--accent) !important;
+    }
+    /* Anti-flicker rule: children ignore pointer events during drag */
+    body.is-dragging-active * {
+      cursor: grabbing !important;
+    }
+    .draggable-card.is-dragging * {
+      pointer-events: none !important;
+    }
+    .drag-target-top {
+      border-top: 2px solid var(--accent) !important;
+    }
+    .drag-target-bottom {
+      border-bottom: 2px solid var(--accent) !important;
+    }
+    .dropzone-highlight {
+      border-color: var(--accent) !important;
+      background-color: var(--color-dropzone-highlight) !important;
+      box-shadow: inset 0 0 0 1px var(--accent) !important;
+    }
+
+    /* Sidebar Auto-Collapse & Pinned states */
+    @media (min-width: 768px) {
+      #app-sidebar {
+        transition: width 240ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 240ms ease !important;
+        will-change: width;
+        overflow-x: hidden;
+      }
+      #app-sidebar.sidebar-collapsed {
+        width: 4.25rem !important; /* 68px */
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-label {
+        display: none !important;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-divider {
+        display: block !important;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-header-box {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        justify-content: center !important;
+      }
+      #app-sidebar.sidebar-collapsed nav button,
+      #app-sidebar.sidebar-collapsed .sidebar-bottom-box > button,
+      #app-sidebar.sidebar-collapsed #sidebar-theme-btn {
+        justify-content: center !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-bottom-box {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-compact-hide {
+        display: none !important;
+      }
+      #app-sidebar:not(.sidebar-collapsed) {
+        width: 15rem !important; /* 240px */
+      }
+      #app-sidebar.sidebar-hover-floating {
+        box-shadow: 4px 0 24px -2px rgba(0, 0, 0, 0.45);
+      }
+    }
