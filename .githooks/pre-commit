@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+if [ "${SKIP_VERSION_BUMP:-0}" = "1" ]; then
+  exit 0
+fi
+
+# Only bump when there are staged changes
+if git diff --cached --quiet; then
+  exit 0
+fi
+
+if [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+elif [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+elif command -v uv >/dev/null 2>&1; then
+  PY="uv run python"
+else
+  PY="python3"
+fi
+
+$PY scripts/bump_version.py
+git add pyproject.toml yt2sp/__init__.py
