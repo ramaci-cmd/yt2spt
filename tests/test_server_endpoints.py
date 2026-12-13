@@ -132,7 +132,7 @@ def test_tracks_endpoint_thumbnail_fields(test_env):
 def test_static_assets_and_status_endpoints(test_env):
     server_url, _ = test_env
 
-    for static_path in ("/", "/styles.css", "/app.js", "/assets/album_cover.webp"):
+    for static_path in ("/", "/styles.css", "/js/core.js", "/js/sync_init.js", "/assets/album_cover.webp"):
         with urllib.request.urlopen(f"{server_url}{static_path}") as resp:
             assert resp.status == 200
             assert len(resp.read()) > 0

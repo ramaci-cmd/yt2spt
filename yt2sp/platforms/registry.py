@@ -10,11 +10,11 @@ class _SpotifyExtractorAdapter:
     provider = "spotify"
 
     def clean_id(self, raw_input: str) -> str:
-        from yt2sp.sources.spotify_extract import clean_spotify_playlist_id
+        from yt2sp.platforms.spotify.extract import clean_spotify_playlist_id
         return clean_spotify_playlist_id(raw_input)
 
     def extract_playlist(self, playlist_id: str) -> Any:
-        from yt2sp.sources.spotify_extract import extract_spotify_playlist
+        from yt2sp.platforms.spotify.extract import extract_spotify_playlist
         return extract_spotify_playlist(playlist_id)
 
 
@@ -22,11 +22,11 @@ class _YTMExtractorAdapter:
     provider = "youtube"
 
     def clean_id(self, raw_input: str) -> str:
-        from yt2sp.ytm.extract import clean_playlist_id
+        from yt2sp.platforms.ytm.extract import clean_playlist_id
         return clean_playlist_id(raw_input)
 
     def extract_playlist(self, playlist_id: str) -> Any:
-        from yt2sp.ytm.extract import get_playlist_details, get_ytm
+        from yt2sp.platforms.ytm.extract import get_playlist_details, get_ytm
         return get_playlist_details(get_ytm(), playlist_id)
 
 
@@ -34,7 +34,7 @@ class _SpotifyResolverAdapter:
     provider = "spotify"
 
     def search(self, query: str, *, limit: int = 5) -> list[Any]:
-        from yt2sp.resolve.spotify_resolver import search_spotify
+        from yt2sp.platforms.spotify.resolver import search_spotify
         return search_spotify(query, limit=limit)
 
 
@@ -42,7 +42,7 @@ class _YTMResolverAdapter:
     provider = "youtube"
 
     def search(self, query: str, *, limit: int = 5) -> list[Any]:
-        from yt2sp.destinations.ytm_resolver import search_ytm_tracks
+        from yt2sp.platforms.ytm.resolver import search_ytm_tracks
         return search_ytm_tracks(query, limit=limit)
 
 
@@ -50,7 +50,7 @@ class _YTMWriterAdapter:
     provider = "youtube"
 
     def export_playlist(self, title: str, track_ids: list[str], **kwargs: Any) -> Any:
-        from yt2sp.destinations.ytm_writer import create_and_populate_ytm_playlist
+        from yt2sp.platforms.ytm.writer import create_and_populate_ytm_playlist
         return create_and_populate_ytm_playlist(title=title, track_ids=track_ids, **kwargs)
 
 

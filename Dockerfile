@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY pyproject.toml uv.lock* README.md config.toml ./
+COPY pyproject.toml uv.lock* README.md ./
+COPY config.example.toml ./config.toml
 COPY yt2sp ./yt2sp
 
 RUN pip install --no-cache-dir .

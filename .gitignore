@@ -18,6 +18,7 @@ client_secret*.json
 *.credentials
 .env
 .env.*
+config.toml
 config.local.toml
 
 # Log & Runtime Debug Files
