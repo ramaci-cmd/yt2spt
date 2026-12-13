@@ -81,3 +81,39 @@ def test_db_operations(tmp_path: Path):
     assert del_pl_count == 2
     assert len(db.get_all_playlists()) == 0
 
+
+def test_db_schema_version_and_legacy_migration(tmp_path: Path):
+    import sqlite3
+    from yt2sp.store.migrations import SCHEMA_VERSION, get_schema_version
+
+    legacy_db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(str(legacy_db))
+    conn.executescript(
+        """
+        CREATE TABLE playlists (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            yt_playlist_id TEXT UNIQUE NOT NULL,
+            title TEXT,
+            track_count INTEGER,
+            extracted_at TEXT
+        );
+        CREATE TABLE tracks (
+            video_id TEXT PRIMARY KEY,
+            title TEXT,
+            artists TEXT,
+            album TEXT,
+            duration_ms INTEGER,
+            video_type TEXT
+        );
+        INSERT INTO playlists (yt_playlist_id, title, track_count) VALUES ('PLlegacy123', 'Legacy', 1);
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    db.init_db(legacy_db)
+    assert get_schema_version(db._get_conn()) == SCHEMA_VERSION
+    pl = db.get_playlist_by_ytid("PLlegacy123")
+    assert pl is not None
+    assert pl["source_provider"] == "youtube"
+

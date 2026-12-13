@@ -8,6 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from yt2sp.store import genre_repo
+from yt2sp.store.migrations import get_schema_version, run_migrations
+
 DB_PATH = Path("yt2sp.db")
 
 _local = threading.local()
@@ -39,135 +42,7 @@ def init_db(db_path: Path | None = None) -> None:
                 pass
             _local.conn = None
     conn = _get_conn()
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS playlists (
-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
-            yt_playlist_id  TEXT UNIQUE NOT NULL,
-            title           TEXT,
-            track_count     INTEGER,
-            unavailable_count INTEGER DEFAULT 0,
-            extracted_at    TEXT
-        );
-
-        CREATE TABLE IF NOT EXISTS tracks (
-            video_id    TEXT PRIMARY KEY,
-            title       TEXT,
-            artists     TEXT,   -- JSON array of strings
-            album       TEXT,
-            duration_ms INTEGER,
-            video_type  TEXT,
-            genre       TEXT
-        );
-
-        CREATE TABLE IF NOT EXISTS playlist_tracks (
-            playlist_id INTEGER NOT NULL REFERENCES playlists(id),
-            video_id    TEXT    NOT NULL REFERENCES tracks(video_id),
-            position    INTEGER NOT NULL,
-            PRIMARY KEY (playlist_id, video_id)
-        );
-
-        CREATE TABLE IF NOT EXISTS matches (
-            video_id        TEXT PRIMARY KEY REFERENCES tracks(video_id),
-            spotify_id      TEXT,
-            tier            TEXT,
-            score           REAL,
-            status          TEXT DEFAULT 'pending',
-            result_title    TEXT,
-            result_artist   TEXT,
-            decided_by      TEXT,
-            reason          TEXT,
-            updated_at      TEXT
-        );
-
-        CREATE TABLE IF NOT EXISTS api_cache (
-            key         TEXT PRIMARY KEY,
-            response_json TEXT,
-            http_status INTEGER,
-            cached_at   TEXT
-        );
-
-        CREATE TABLE IF NOT EXISTS runs (
-            id          INTEGER PRIMARY KEY AUTOINCREMENT,
-            started_at  TEXT,
-            finished_at TEXT,
-            summary     TEXT
-        );
-
-        CREATE TABLE IF NOT EXISTS golden (
-            video_id        TEXT PRIMARY KEY,
-            spotify_id_human TEXT,
-            notes           TEXT
-        );
-
-        -- Performance Indexes
-        CREATE INDEX IF NOT EXISTS idx_matches_status ON matches(status);
-        CREATE INDEX IF NOT EXISTS idx_matches_status_spid ON matches(status, spotify_id);
-        CREATE INDEX IF NOT EXISTS idx_matches_spid ON matches(spotify_id);
-        CREATE INDEX IF NOT EXISTS idx_pt_playlist ON playlist_tracks(playlist_id);
-        CREATE INDEX IF NOT EXISTS idx_pt_video ON playlist_tracks(video_id);
-        CREATE INDEX IF NOT EXISTS idx_tracks_genre ON tracks(genre);
-        CREATE INDEX IF NOT EXISTS idx_api_cache_key ON api_cache(key);
-        """
-    )
-    try:
-        conn.execute("ALTER TABLE tracks ADD COLUMN genre TEXT")
-    except sqlite3.OperationalError:
-        pass
-    try:
-        conn.execute("ALTER TABLE playlists ADD COLUMN unavailable_count INTEGER DEFAULT 0")
-    except sqlite3.OperationalError:
-        pass
-    try:
-        conn.execute("ALTER TABLE tracks ADD COLUMN genre_source TEXT")
-    except sqlite3.OperationalError:
-        pass
-
-    # Defensive schema migrations for bidirectional migration platform (YT2SP + SP2YT)
-    for col_ddl in [
-        "ALTER TABLE playlists ADD COLUMN source_provider TEXT DEFAULT 'youtube'",
-        "ALTER TABLE playlists ADD COLUMN destination_provider TEXT DEFAULT 'spotify'",
-        "ALTER TABLE playlists ADD COLUMN description TEXT DEFAULT ''",
-        "ALTER TABLE playlists ADD COLUMN thumbnail_url TEXT",
-        "ALTER TABLE tracks ADD COLUMN source_provider TEXT DEFAULT 'youtube'",
-        "ALTER TABLE tracks ADD COLUMN isrc TEXT",
-        "ALTER TABLE tracks ADD COLUMN thumbnail_url TEXT",
-        "ALTER TABLE tracks ADD COLUMN preview_url TEXT",
-        "ALTER TABLE matches ADD COLUMN dest_id TEXT",
-        "ALTER TABLE matches ADD COLUMN result_url TEXT",
-        "ALTER TABLE matches ADD COLUMN result_thumbnail TEXT",
-        "ALTER TABLE playlists ADD COLUMN exported_playlist_id TEXT",
-        "ALTER TABLE playlists ADD COLUMN exported_url TEXT",
-    ]:
-        try:
-            conn.execute(col_ddl)
-        except sqlite3.OperationalError:
-            pass
-
-    # Sanitize existing playlists to ensure accurate provider identification
-    try:
-        # Spotify playlists: 22 chars alphanumeric ID without PL/RD/OLAK prefix
-        conn.execute("""
-            UPDATE playlists 
-            SET source_provider = 'spotify', destination_provider = 'ytm'
-            WHERE (source_provider IS NULL OR source_provider = 'youtube')
-              AND length(yt_playlist_id) = 22
-              AND yt_playlist_id NOT LIKE 'PL%'
-              AND yt_playlist_id NOT LIKE 'RD%'
-              AND yt_playlist_id NOT LIKE 'OLAK%'
-        """)
-        # Legacy YouTube playlists: starting with PL, RD, OLAK, or standard YouTube IDs
-        conn.execute("""
-            UPDATE playlists
-            SET source_provider = 'youtube', destination_provider = 'spotify'
-            WHERE (yt_playlist_id LIKE 'PL%' OR yt_playlist_id LIKE 'RD%' OR yt_playlist_id LIKE 'OLAK%')
-              AND (source_provider IS NULL OR source_provider = '' OR source_provider = 'spotify')
-        """)
-        conn.commit()
-    except Exception:
-        pass
-
-    conn.commit()
+    run_migrations(conn)
 
 
 def now_iso() -> str:
@@ -559,154 +434,46 @@ def get_status_summary() -> dict[str, Any]:
     }
 
 
-# ── API Cache ─────────────────────────────────────────────────────────────────
+# ── API Cache, Golden Set & Genre (delegated to genre_repo) ───────────────────
 
 def get_cache(key: str) -> dict | None:
-    row = _get_conn().execute(
-        "SELECT response_json FROM api_cache WHERE key=?", (key,)
-    ).fetchone()
-    if row:
-        return json.loads(row["response_json"])
-    return None
+    return genre_repo.get_cache(_get_conn, key)
 
 
 def set_cache(key: str, data: dict, http_status: int = 200) -> None:
-    conn = _get_conn()
-    conn.execute(
-        """
-        INSERT INTO api_cache (key, response_json, http_status, cached_at)
-        VALUES (?, ?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET
-            response_json=excluded.response_json,
-            http_status=excluded.http_status,
-            cached_at=excluded.cached_at
-        """,
-        (key, json.dumps(data, ensure_ascii=False), http_status, now_iso()),
-    )
-    conn.commit()
+    genre_repo.set_cache(_get_conn, now_iso, key, data, http_status)
 
-
-# ── Golden Set ────────────────────────────────────────────────────────────────
 
 def upsert_golden(video_id: str, spotify_id_human: str, notes: str = "") -> None:
-    conn = _get_conn()
-    conn.execute(
-        """
-        INSERT INTO golden (video_id, spotify_id_human, notes)
-        VALUES (?, ?, ?)
-        ON CONFLICT(video_id) DO UPDATE SET
-            spotify_id_human=excluded.spotify_id_human,
-            notes=excluded.notes
-        """,
-        (video_id, spotify_id_human, notes),
-    )
-    conn.commit()
+    genre_repo.upsert_golden(_get_conn, video_id, spotify_id_human, notes)
 
 
 def get_golden_set() -> list[sqlite3.Row]:
-    return _get_conn().execute(
-        """
-        SELECT g.*, m.spotify_id as matched_id, m.status, m.score
-        FROM golden g
-        LEFT JOIN matches m ON m.video_id = g.video_id
-        """
-    ).fetchall()
+    return genre_repo.get_golden_set(_get_conn)
 
-
-# ── Genre & Categorization ───────────────────────────────────────────────────
 
 def update_track_genre(video_id: str, genre: str, source: str | None = None) -> None:
-    conn = _get_conn()
-    if source:
-        conn.execute("UPDATE tracks SET genre=?, genre_source=? WHERE video_id=?", (genre, source, video_id))
-    else:
-        conn.execute("UPDATE tracks SET genre=? WHERE video_id=?", (genre, video_id))
-    conn.commit()
+    genre_repo.update_track_genre(_get_conn, video_id, genre, source)
 
 
 def get_tracks_without_genre(include_uncategorized: bool = True) -> list[sqlite3.Row]:
-    """Lagu yang belum memiliki genre (atau berstatus Uncategorized)."""
-    if include_uncategorized:
-        return _get_conn().execute(
-            """
-            SELECT t.*, m.result_title, m.result_artist
-            FROM tracks t
-            LEFT JOIN matches m ON m.video_id = t.video_id
-            WHERE t.genre IS NULL OR t.genre = '' OR t.genre = 'Uncategorized'
-            """
-        ).fetchall()
-    return _get_conn().execute(
-        """
-        SELECT t.*, m.result_title, m.result_artist
-        FROM tracks t
-        LEFT JOIN matches m ON m.video_id = t.video_id
-        WHERE t.genre IS NULL OR t.genre = ''
-        """
-    ).fetchall()
+    return genre_repo.get_tracks_without_genre(_get_conn, include_uncategorized)
 
 
 def get_playlist_genres(playlist_id: int) -> list[sqlite3.Row]:
-    """Hitung jumlah lagu per genre dalam suatu playlist."""
-    return _get_conn().execute(
-        """
-        SELECT COALESCE(t.genre, 'Uncategorized') as genre, COUNT(*) as track_count
-        FROM playlist_tracks pt
-        JOIN tracks t ON t.video_id = pt.video_id
-        LEFT JOIN matches m ON m.video_id = pt.video_id
-        WHERE pt.playlist_id = ?
-        GROUP BY genre
-        ORDER BY track_count DESC
-        """,
-        (playlist_id,),
-    ).fetchall()
+    return genre_repo.get_playlist_genres(_get_conn, playlist_id)
 
 
 def get_playlist_tracks_for_genre(playlist_id: int, genre: str) -> list[sqlite3.Row]:
-    """Ambil lagu dalam playlist untuk genre tertentu."""
-    return _get_conn().execute(
-        """
-        SELECT t.*, pt.position, m.spotify_id, m.status, m.score, m.tier, m.reason
-        FROM playlist_tracks pt
-        JOIN tracks t ON t.video_id = pt.video_id
-        LEFT JOIN matches m ON m.video_id = pt.video_id
-        WHERE pt.playlist_id = ?
-          AND LOWER(TRIM(COALESCE(t.genre, 'Uncategorized'))) = LOWER(TRIM(?))
-        ORDER BY pt.position
-        """,
-        (playlist_id, genre),
-    ).fetchall()
+    return genre_repo.get_playlist_tracks_for_genre(_get_conn, playlist_id, genre)
 
 
 def get_all_library_genres() -> list[sqlite3.Row]:
-    """Hitung jumlah lagu per genre di seluruh database."""
-    return _get_conn().execute(
-        """
-        SELECT COALESCE(t.genre, 'Uncategorized') as genre, COUNT(DISTINCT t.video_id) as track_count
-        FROM tracks t
-        GROUP BY genre
-        ORDER BY track_count DESC
-        """
-    ).fetchall()
+    return genre_repo.get_all_library_genres(_get_conn)
 
 
 def get_all_library_tracks_for_genre(genre: str) -> list[sqlite3.Row]:
-    """Ambil lagu di seluruh database untuk genre tertentu."""
-    return _get_conn().execute(
-        """
-        SELECT t.*,
-               COALESCE(MIN(pt.position), 0) as position,
-               m.spotify_id, m.status, m.score, m.tier, m.reason,
-               GROUP_CONCAT(DISTINCT p.title) as in_playlists
-        FROM tracks t
-        LEFT JOIN matches m ON m.video_id = t.video_id
-        LEFT JOIN playlist_tracks pt ON pt.video_id = t.video_id
-        LEFT JOIN playlists p ON p.id = pt.playlist_id
-        WHERE LOWER(TRIM(COALESCE(t.genre, 'Uncategorized'))) = LOWER(TRIM(?))
-        GROUP BY t.video_id
-        ORDER BY t.rowid DESC
-        """,
-        (genre,),
-    ).fetchall()
+    return genre_repo.get_all_library_tracks_for_genre(_get_conn, genre)
 
 
 # ── Reset & Data Deletion ─────────────────────────────────────────────────────

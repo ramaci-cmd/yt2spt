@@ -127,3 +127,28 @@ def test_tracks_endpoint_thumbnail_fields(test_env):
             assert matched_track["thumbnail_url"] == "https://i.scdn.co/image/test_cover_123"
             assert matched_track["result_thumbnail"] == "https://yt3.googleusercontent.com/test_ytm_thumb"
             assert matched_track["dest_id"] == dest_vid
+
+
+def test_static_assets_and_status_endpoints(test_env):
+    server_url, _ = test_env
+
+    for static_path in ("/", "/styles.css", "/app.js", "/assets/album_cover.webp"):
+        with urllib.request.urlopen(f"{server_url}{static_path}") as resp:
+            assert resp.status == 200
+            assert len(resp.read()) > 0
+
+    with urllib.request.urlopen(f"{server_url}/api/status") as resp:
+        assert resp.status == 200
+        data = json.loads(resp.read().decode())
+        assert "job" in data
+        assert "queued" in data["job"]
+
+    req_cancel = urllib.request.Request(
+        f"{server_url}/api/cancel",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req_cancel) as resp:
+        assert resp.status == 200
+        assert json.loads(resp.read().decode())["status"] == "cancelled"

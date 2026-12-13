@@ -42,10 +42,18 @@ def _deep_merge(base: dict, override: dict) -> dict:
 
 
 def load_config(path: Path | None = None) -> dict:
-    """Muat config.toml. Kalau tidak ada, pakai default."""
-    cfg_path = path or Path("config.toml")
-    if cfg_path.exists():
-        with open(cfg_path, "rb") as f:
-            user_cfg = tomllib.load(f)
-        return _deep_merge(_DEFAULT_CONFIG, user_cfg)
-    return dict(_DEFAULT_CONFIG)
+    """Muat config.toml (dan override dari config.local.toml / YT2SP_CONFIG jika ada)."""
+    import os
+
+    result = dict(_DEFAULT_CONFIG)
+    candidates = [path] if path else [Path("config.toml"), Path("config.local.toml")]
+    env_cfg = os.environ.get("YT2SP_CONFIG")
+    if not path and env_cfg:
+        candidates.append(Path(env_cfg))
+
+    for cfg_path in candidates:
+        if cfg_path and cfg_path.exists():
+            with open(cfg_path, "rb") as f:
+                user_cfg = tomllib.load(f)
+            result = _deep_merge(result, user_cfg)
+    return result

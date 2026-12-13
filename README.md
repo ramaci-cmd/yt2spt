@@ -115,28 +115,28 @@ Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)** in your browser.
 ### 1. Modern Web Dashboard
 A clean, responsive command center displaying local library health, sync metrics, quick-transfer launchpad, and recently extracted playlists with retro vinyl sleeve cards.
 
-![Dashboard Overview](docs/screenshots/01-dashboard.png)
+![Dashboard Overview](docs/screenshots/01-dashboard.webp)
 
 ---
 
 ### 2. Review Studio & Smart Genre Splitter
 Audit match precision with confidence percentages, stream instant audio previews by hovering over song thumbnails, filter out non-music UGC clips, and split collections into standalone genre playlists in 1 click.
 
-![Review Studio](docs/screenshots/02-review-studio.png)
+![Review Studio](docs/screenshots/02-review-studio.webp)
 
 ---
 
 ### 3. Playlists Library & 2×2 Collage Artwork
 Archive and inspect saved YouTube Music playlists, view dynamic 2×2 collage artworks generated from playlist contents, monitor private/deleted video counters, and perform batch operations.
 
-![Playlists Library](docs/screenshots/03-playlists-library.png)
+![Playlists Library](docs/screenshots/03-playlists-library.webp)
 
 ---
 
 ### 4. Spotify Desktop Paste Guide
 A step-by-step interactive guide with 1-click clipboard integration, copy-in-batches mode (50 songs per chunk), and troubleshooting tips for Spotify Desktop.
 
-![Help & Guide](docs/screenshots/04-guide.png)
+![Help & Guide](docs/screenshots/04-guide.webp)
 
 ---
 
